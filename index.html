@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>is ___ open? — madison disc golf</title>
+  <meta name="description" content="Community-reported open/closed status for Madison-area disc golf courses." />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f8f7f4;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #e4e2dd;
+    }
+
+    .logo {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      color: #1a1a1a;
+    }
+
+    .logo .blank {
+      color: #aaa;
+    }
+
+    .tagline {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e8e6e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .course-name {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+    }
+
+    .badge-open    { background: #dcfce7; color: #15803d; }
+    .badge-closed  { background: #fee2e2; color: #b91c1c; }
+    .badge-unknown { background: #f0efea; color: #888; }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .last-report {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .udisc-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #2563eb;
+      text-decoration: none;
+    }
+
+    .udisc-link:hover { text-decoration: underline; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 8px;
+      padding: 9px 0;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-open   { border-color: #86efac; color: #15803d; }
+    .btn-open:hover   { background: #f0fdf4; }
+    .btn-closed { border-color: #fca5a5; color: #b91c1c; }
+    .btn-closed:hover { background: #fff5f5; }
+
+    .loading {
+      text-align: center;
+      padding: 48px 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    .footer-main {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #bbb;
+    }
+
+    .footer-fine {
+      font-size: 11px;
+      color: #ccc;
+      margin-top: 5px;
+      font-style: italic;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a1a;
+      color: #fff;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 99;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #111; color: #f0f0f0; }
+      .card { background: #1c1c1c; border-color: #2e2e2e; }
+      .logo { color: #f0f0f0; }
+      .btn { background: #1c1c1c; border-color: #333; }
+      .btn-open:hover { background: #0f2e1a; }
+      .btn-closed:hover { background: #2e0f0f; }
+      .badge-unknown { background: #2a2a2a; color: #777; }
+      header { border-bottom-color: #2e2e2e; }
+      .toast { background: #f0f0f0; color: #111; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">is <span class="blank">___</span> open?</div>
+      <div class="tagline">madison-area disc golf &mdash; community reported</div>
+    </header>
+    <main id="courses">
+      <div class="loading">loading...</div>
+    </main>
+    <footer>
+      <div class="footer-main">tap to update &mdash; status stays until changed</div>
+      <div class="footer-fine">don't be a dick. only click for the love of disc.</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ─── CONFIG ──────────────────────────────────────────────────────────────
+    const SUPABASE_URL      = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const COURSES = [
+      { id: 'elver',       name: "Elver",        url: 'https://udisc.com/courses/elver-park-6MiU' },
+      { id: 'birds',       name: "Bird's",        url: 'https://udisc.com/courses/birds-ruins-dgc-MWCW' },
+      { id: 'token',       name: 'Token',         url: 'https://udisc.com/courses/vallarta-ast-dgc-at-token-creek-park-ezjC' },
+      { id: 'hiestand',    name: 'Hiestand',      url: 'https://udisc.com/courses/hiestand-park-B8p9' },
+      { id: 'mcfarland',   name: 'McFarland',     url: 'https://udisc.com/courses/orchard-hill-park-c35f' },
+      { id: 'lakeview',    name: 'Lakeview',      url: 'https://udisc.com/courses/lakeview-QnJr' },
+      { id: 'wilderness',  name: 'Wilderness',    url: 'https://udisc.com/courses/wilderness-z2Im' },
+      { id: 'ninesprings', name: 'Nine Springs',  url: 'https://udisc.com/courses/nine-springs-golf-course-9Jng' },
+      { id: 'stoughton',   name: 'Stoughton',     url: 'https://udisc.com/courses/stoughton-kiwanis-disc-golf-course-Uczk' },
+    ];
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let state = {};
+
+    function timeAgo(ts) {
+      if (!ts) return 'no reports yet';
+      const d = Math.floor((Date.now() - new Date(ts)) / 1000);
+      if (d < 60)    return 'just now';
+      if (d < 3600)  return Math.floor(d / 60) + 'm ago';
+      if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+      return Math.floor(d / 86400) + 'd ago';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    async function loadAll() {
+      const { data, error } = await client.from('courses').select('*');
+      if (error) { console.error(error); return; }
+      data.forEach(row => { state[row.id] = row; });
+      render();
+    }
+
+    function render() {
+      const wrap = document.getElementById('courses');
+      wrap.innerHTML = '';
+      COURSES.forEach(c => {
+        const s = state[c.id] || { status: 'unknown', updated_at: null };
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div class="card-top">
+            <span class="course-name">${c.name}</span>
+            <span class="badge badge-${s.status}">${s.status}</span>
+          </div>
+          <div class="card-meta">
+            <span class="last-report">${timeAgo(s.updated_at)}</span>
+            <a class="udisc-link" href="${c.url}" target="_blank" rel="noopener">UDisc &rarr;</a>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-open"   onclick="report('${c.id}', 'open')">&#10003; Open</button>
+            <button class="btn btn-closed" onclick="report('${c.id}', 'closed')">&#10005; Closed</button>
+          </div>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    async function report(id, status) {
+      const updated_at = new Date().toISOString();
+      state[id] = { ...state[id], status, updated_at };
+      render();
+      const { error } = await client
+        .from('courses')
+        .update({ status, updated_at })
+        .eq('id', id);
+      if (error) { console.error(error); showToast('error saving — try again'); return; }
+      const name = COURSES.find(c => c.id === id).name;
+      showToast(name + ' marked ' + status);
+    }
+
+    loadAll();
+    setInterval(loadAll, 60000);
+  </script>
+</body>
+</html>
